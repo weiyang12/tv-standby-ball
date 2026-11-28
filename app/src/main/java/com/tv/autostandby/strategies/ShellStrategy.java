@@ -28,20 +28,28 @@ public class ShellStrategy implements StandbyStrategy {
         try {
             Process p = Runtime.getRuntime().exec(new String[]{"sh", "-c", cmd});
             p.getOutputStream().close();
-            drain(p.getInputStream());
-            drain(p.getErrorStream());
+            StringBuilder err = new StringBuilder();
+            drain(p.getInputStream(), null);
+            drain(p.getErrorStream(), err);
             int code = p.waitFor();
-            return code == 0 ? null : "exit=" + code;
+            if (code == 0) {
+                return null;
+            }
+            String detail = err.toString().trim();
+            return "exit=" + code + (detail.isEmpty() ? "" : " " + detail);
         } catch (Exception e) {
             return describe(e);
         }
     }
 
-    private static void drain(InputStream in) {
+    private static void drain(InputStream in, StringBuilder out) {
         try {
             byte[] buf = new byte[256];
-            while (in.read(buf) != -1) {
-                // discard
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                if (out != null) {
+                    out.append(new String(buf, 0, n, "UTF-8"));
+                }
             }
             in.close();
         } catch (Exception ignored) {

@@ -22,6 +22,7 @@ public final class Prefs {
     public static final int METHOD_POWER_MANAGER = 3;
     public static final int METHOD_KEY_EVENT = 4;
     public static final int METHOD_BROADCAST = 5;
+    public static final int METHOD_SCREEN_TIMEOUT = 6;
 
     private static SharedPreferences sp(Context c) {
         return c.getApplicationContext().getSharedPreferences(NAME, Context.MODE_PRIVATE);

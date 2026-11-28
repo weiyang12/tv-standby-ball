@@ -8,6 +8,7 @@ import android.widget.Toast;
 import com.tv.autostandby.strategies.BroadcastStrategy;
 import com.tv.autostandby.strategies.KeyEventStrategy;
 import com.tv.autostandby.strategies.PowerManagerStrategy;
+import com.tv.autostandby.strategies.ScreenTimeoutStrategy;
 import com.tv.autostandby.strategies.ShellStrategy;
 
 import java.util.ArrayList;
@@ -105,13 +106,18 @@ public final class StandbyController {
             case Prefs.METHOD_BROADCAST:
                 chain.add(new BroadcastStrategy(Prefs.getStr(c, Prefs.KEY_CUSTOM_ACTION, "")));
                 break;
+            case Prefs.METHOD_SCREEN_TIMEOUT:
+                chain.add(new ScreenTimeoutStrategy());
+                break;
             case Prefs.METHOD_AUTO:
             default:
                 String custom = Prefs.getStr(c, Prefs.KEY_CUSTOM_CMD, "");
                 if (custom != null && !custom.trim().isEmpty()) {
                     chain.add(new ShellStrategy(custom));
                 }
+                chain.add(new ShellStrategy("su -c 'input keyevent 26'"));
                 chain.add(new ShellStrategy("input keyevent 26"));
+                chain.add(new ScreenTimeoutStrategy());
                 chain.add(new PowerManagerStrategy());
                 chain.add(new KeyEventStrategy());
                 break;

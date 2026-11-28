@@ -68,7 +68,8 @@ public class SettingsActivity extends Activity {
                 "自定义 Shell 命令",
                 "PowerManager.goToSleep",
                 "注入电源键事件",
-                "发送自定义广播"
+                "发送自定义广播",
+                "临时修改屏幕超时（免Root）"
         };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, methods);
@@ -116,13 +117,17 @@ public class SettingsActivity extends Activity {
         }), 1));
         root.addView(system);
 
+        Button writeSettings = button("授权修改系统设置（免Root待机需要）", v -> openWriteSettingsPermission());
+        root.addView(fullWidth(writeSettings));
+
         TextView tips = new TextView(this);
         tips.setTextSize(12f);
         tips.setTextColor(0xFF888888);
         tips.setText("ADB 快捷指令：\n"
                 + "am broadcast -a com.tv.autostandby.TRIGGER_STANDBY\n"
                 + "am broadcast -a com.tv.autostandby.RESET_TIMER\n"
-                + "appops set com.tv.autostandby SYSTEM_ALERT_WINDOW allow");
+                + "appops set com.tv.autostandby SYSTEM_ALERT_WINDOW allow\n"
+                + "appops set com.tv.autostandby WRITE_SETTINGS allow");
         tips.setPadding(0, dp(16), 0, 0);
         root.addView(tips);
 
@@ -180,6 +185,24 @@ public class SettingsActivity extends Activity {
             } catch (Exception e) {
                 Toast.makeText(this, "请通过 ADB 授予悬浮窗权限", Toast.LENGTH_LONG).show();
             }
+        }
+    }
+
+    private void openWriteSettingsPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            Toast.makeText(this, "当前系统版本无需单独授权", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Settings.System.canWrite(this)) {
+            Toast.makeText(this, "修改系统设置权限已授予", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            Toast.makeText(this, "请通过 ADB 执行：\n"
+                    + "appops set com.tv.autostandby WRITE_SETTINGS allow", Toast.LENGTH_LONG).show();
         }
     }
 

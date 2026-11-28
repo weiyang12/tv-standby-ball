@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <!-- Some TV boxes ship a non-standard early boot broadcast. -->
     <uses-permission android:name="android.permission.QUICKBOOT_POWERON" />
     <!-- Honored only when the app is system-signed / device-owner; harmless otherwise. -->
