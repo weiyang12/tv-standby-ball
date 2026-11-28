@@ -102,7 +102,12 @@ public class SettingsActivity extends Activity {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.addView(weight(button("保存", v -> save()), 1));
         actions.addView(weight(button("测试待机", v ->
-                StandbyController.standby(this, null)), 1));
+                StandbyController.standby(this, (ok, detail) ->
+                        new AlertDialog.Builder(SettingsActivity.this)
+                                .setTitle(ok ? "待机成功" : "待机失败")
+                                .setMessage(detail)
+                                .setPositiveButton("知道了", null)
+                                .show())), 1));
         actions.addView(weight(button("重置计时", v -> {
             StandbyService.reset(this);
             Toast.makeText(this, "倒计时已重置", Toast.LENGTH_SHORT).show();
@@ -125,6 +130,22 @@ public class SettingsActivity extends Activity {
 
         Button admin = button("激活设备管理员（免Root锁屏）", v -> activateDeviceAdmin());
         root.addView(fullWidth(admin));
+
+        TextView status = new TextView(this);
+        status.setTextSize(12f);
+        status.setTextColor(0xFF444444);
+        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
+        ComponentName adminName = new ComponentName(this, AdminReceiver.class);
+        boolean isOwner = dpm != null && dpm.isDeviceOwnerApp(getPackageName());
+        boolean isAdmin = dpm != null && dpm.isAdminActive(adminName);
+        boolean canWriteSettings = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                || Settings.System.canWrite(this);
+        status.setText("当前状态：悬浮窗 " + (canOverlay() ? "已授权" : "未授权")
+                + " | 修改系统设置 " + (canWriteSettings ? "已授权" : "未授权")
+                + " | 设备管理员 " + (isAdmin ? "已激活" : "未激活")
+                + " | 设备所有者 " + (isOwner ? "是" : "否"));
+        status.setPadding(0, dp(12), 0, 0);
+        root.addView(status);
 
         TextView tips = new TextView(this);
         tips.setTextSize(12f);

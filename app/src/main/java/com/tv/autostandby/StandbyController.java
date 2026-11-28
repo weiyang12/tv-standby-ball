@@ -91,10 +91,10 @@ public final class StandbyController {
             new Handler(Looper.getMainLooper()).post(() -> {
                 if (listener != null) {
                     listener.onResult(success, detail);
-                    Toast.makeText(app,
-                            success ? "已发送待机指令\n" + detail : "待机失败\n" + detail,
-                            Toast.LENGTH_LONG).show();
                 }
+                Toast.makeText(app,
+                        (success ? "已待机\n" : "待机失败\n") + detail,
+                        Toast.LENGTH_LONG).show();
             });
         }, "standby-worker").start();
     }
