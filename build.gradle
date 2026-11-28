@@ -1,0 +1,8 @@
+// Top-level build file. No third-party dependencies: keeps the APK tiny.
+plugins {
+    id 'com.android.application' version '8.1.4' apply false
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}
