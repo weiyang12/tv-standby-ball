@@ -3,9 +3,11 @@ package com.tv.autostandby;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.widget.Toast;
 
 import com.tv.autostandby.strategies.BroadcastStrategy;
+import com.tv.autostandby.strategies.DeviceAdminStrategy;
 import com.tv.autostandby.strategies.KeyEventStrategy;
 import com.tv.autostandby.strategies.PowerManagerStrategy;
 import com.tv.autostandby.strategies.ScreenTimeoutStrategy;
@@ -59,8 +61,20 @@ public final class StandbyController {
                             .append(error == null ? "OK" : error)
                             .append('\n');
                     if (error == null) {
-                        ok = true;
-                        break;
+                        // A strategy returning 0 does not prove the screen went off
+                        // (common with "input keyevent 26" on vendor ROMs).
+                        try {
+                            Thread.sleep(1800L);
+                        } catch (InterruptedException ignored) {
+                            Thread.currentThread().interrupt();
+                        }
+                        PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
+                        boolean stillOn = pm == null || pm.isInteractive();
+                        if (!stillOn) {
+                            ok = true;
+                            break;
+                        }
+                        log.append("  -> screen still on, trying next\n");
                     }
                 } catch (Throwable t) {
                     log.append(strategy.name())
@@ -109,6 +123,9 @@ public final class StandbyController {
             case Prefs.METHOD_SCREEN_TIMEOUT:
                 chain.add(new ScreenTimeoutStrategy());
                 break;
+            case Prefs.METHOD_DEVICE_ADMIN:
+                chain.add(new DeviceAdminStrategy());
+                break;
             case Prefs.METHOD_AUTO:
             default:
                 String custom = Prefs.getStr(c, Prefs.KEY_CUSTOM_CMD, "");
@@ -117,6 +134,7 @@ public final class StandbyController {
                 }
                 chain.add(new ShellStrategy("su -c 'input keyevent 26'"));
                 chain.add(new ShellStrategy("input keyevent 26"));
+                chain.add(new DeviceAdminStrategy());
                 chain.add(new ScreenTimeoutStrategy());
                 chain.add(new PowerManagerStrategy());
                 chain.add(new KeyEventStrategy());

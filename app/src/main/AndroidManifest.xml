@@ -59,6 +59,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- Optional: device owner/admin mode enables lockNow() without root. -->
+        <receiver
+            android:name=".AdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Extension point: external tools (Tasker/ADB) can drive the app. -->
         <receiver
             android:name=".TriggerReceiver"

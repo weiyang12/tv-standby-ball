@@ -2,6 +2,8 @@ package com.tv.autostandby;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -69,7 +71,8 @@ public class SettingsActivity extends Activity {
                 "PowerManager.goToSleep",
                 "注入电源键事件",
                 "发送自定义广播",
-                "临时修改屏幕超时（免Root）"
+                "临时修改屏幕超时（免Root）",
+                "设备管理员锁屏（免Root）"
         };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, methods);
@@ -120,6 +123,9 @@ public class SettingsActivity extends Activity {
         Button writeSettings = button("授权修改系统设置（免Root待机需要）", v -> openWriteSettingsPermission());
         root.addView(fullWidth(writeSettings));
 
+        Button admin = button("激活设备管理员（免Root锁屏）", v -> activateDeviceAdmin());
+        root.addView(fullWidth(admin));
+
         TextView tips = new TextView(this);
         tips.setTextSize(12f);
         tips.setTextColor(0xFF888888);
@@ -127,7 +133,8 @@ public class SettingsActivity extends Activity {
                 + "am broadcast -a com.tv.autostandby.TRIGGER_STANDBY\n"
                 + "am broadcast -a com.tv.autostandby.RESET_TIMER\n"
                 + "appops set com.tv.autostandby SYSTEM_ALERT_WINDOW allow\n"
-                + "appops set com.tv.autostandby WRITE_SETTINGS allow");
+                + "appops set com.tv.autostandby WRITE_SETTINGS allow\n"
+                + "dpm set-device-owner com.tv.autostandby/.AdminReceiver");
         tips.setPadding(0, dp(16), 0, 0);
         root.addView(tips);
 
@@ -203,6 +210,27 @@ public class SettingsActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "请通过 ADB 执行：\n"
                     + "appops set com.tv.autostandby WRITE_SETTINGS allow", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void activateDeviceAdmin() {
+        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
+        ComponentName admin = new ComponentName(this, AdminReceiver.class);
+        if (dpm != null && (dpm.isDeviceOwnerApp(getPackageName()) || dpm.isAdminActive(admin))) {
+            Toast.makeText(this, "设备管理员/所有者已激活", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+            intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin);
+            intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                    "用于免 Root 执行待机锁屏");
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "请通过 ADB 执行：\n"
+                    + "dpm set-device-owner com.tv.autostandby/.AdminReceiver\n"
+                    + "或：dpm set-active-admin com.tv.autostandby/.AdminReceiver",
+                    Toast.LENGTH_LONG).show();
         }
     }
 
