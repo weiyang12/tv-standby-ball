@@ -6,7 +6,7 @@ import android.view.accessibility.AccessibilityEvent;
 /** Optional accessibility service used to lock the screen without root. */
 public class LockAccessibilityService extends AccessibilityService {
 
-    static volatile LockAccessibilityService instance;
+    public static volatile LockAccessibilityService instance;
 
     @Override
     protected void onServiceConnected() {
