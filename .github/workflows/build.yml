@@ -35,9 +35,28 @@ jobs:
       - name: Assemble release APK
         run: gradle assembleRelease --no-daemon
 
+      # AGP outputs an unsigned APK; Android refuses to install it.
+      # Generate a one-off self-signed certificate and sign the APK here.
+      - name: Sign APK
+        run: |
+          keytool -genkeypair \
+            -keystore "$RUNNER_TEMP/signing.jks" \
+            -storepass android -keypass android \
+            -alias release -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=TVStandbyBall" -noprompt
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          "$BT/zipalign" -f -p 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign \
+            --ks "$RUNNER_TEMP/signing.jks" \
+            --ks-pass pass:android --key-pass pass:android \
+            --out TVStandbyBall-release.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify TVStandbyBall-release.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: TVStandbyBall-release
-          path: app/build/outputs/apk/release/*.apk
+          path: TVStandbyBall-release.apk
           if-no-files-found: error
