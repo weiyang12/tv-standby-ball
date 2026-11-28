@@ -5,13 +5,16 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -44,7 +47,13 @@ public class StandbyService extends Service {
             }
             long now = SystemClock.elapsedRealtime();
             if (now >= nextAt) {
-                StandbyController.standby(StandbyService.this, null);
+                // Only fire when the screen is actually on. On some TVs the standby
+                // command only blanks the screen; elapsedRealtime keeps counting
+                // while it is off, so nextAt would already be overdue on wake.
+                if (isScreenOn()) {
+                    StandbyController.standby(StandbyService.this, null);
+                }
+                // Always start a fresh full interval from this point.
                 resetTimer();
             }
             updateBall();
@@ -58,6 +67,26 @@ public class StandbyService extends Service {
     private WindowManager windowManager;
     private WindowManager.LayoutParams params;
     private FloatingBall ball;
+    private boolean screenReceiverRegistered;
+
+    /**
+     * Reset the countdown whenever the screen wakes. This is what makes the ball
+     * show a full fresh interval after a standby -> wake cycle.
+     */
+    private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                resetTimer();
+                updateBall();
+            }
+        }
+    };
+
+    private boolean isScreenOn() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
 
     public static void start(Context context) {
         send(context, ACTION_START);
@@ -101,7 +130,21 @@ public class StandbyService extends Service {
         } else {
             resetTimer();
         }
+        registerScreenReceiver();
         handler.post(tick);
+    }
+
+    private void registerScreenReceiver() {
+        if (screenReceiverRegistered) {
+            return;
+        }
+        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        try {
+            registerReceiver(screenReceiver, filter);
+            screenReceiverRegistered = true;
+        } catch (Exception ignored) {
+            // Not fatal; isScreenOn() guard in tick still prevents bad re-triggers.
+        }
     }
 
     @Override
@@ -124,6 +167,14 @@ public class StandbyService extends Service {
     public void onDestroy() {
         active = false;
         handler.removeCallbacks(tick);
+        if (screenReceiverRegistered) {
+            try {
+                unregisterReceiver(screenReceiver);
+            } catch (Exception ignored) {
+                // already unregistered
+            }
+            screenReceiverRegistered = false;
+        }
         removeBall();
         super.onDestroy();
     }
