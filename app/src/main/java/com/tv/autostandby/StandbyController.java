@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.widget.Toast;
 
+import com.tv.autostandby.strategies.AccessibilityStrategy;
 import com.tv.autostandby.strategies.BroadcastStrategy;
 import com.tv.autostandby.strategies.DeviceAdminStrategy;
 import com.tv.autostandby.strategies.KeyEventStrategy;
@@ -126,6 +127,9 @@ public final class StandbyController {
             case Prefs.METHOD_DEVICE_ADMIN:
                 chain.add(new DeviceAdminStrategy());
                 break;
+            case Prefs.METHOD_ACCESSIBILITY:
+                chain.add(new AccessibilityStrategy());
+                break;
             case Prefs.METHOD_AUTO:
             default:
                 String custom = Prefs.getStr(c, Prefs.KEY_CUSTOM_CMD, "");
@@ -134,6 +138,7 @@ public final class StandbyController {
                 }
                 chain.add(new ShellStrategy("su -c 'input keyevent 26'"));
                 chain.add(new ShellStrategy("input keyevent 26"));
+                chain.add(new AccessibilityStrategy());
                 chain.add(new DeviceAdminStrategy());
                 chain.add(new ScreenTimeoutStrategy());
                 chain.add(new PowerManagerStrategy());

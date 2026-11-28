@@ -72,7 +72,8 @@ public class SettingsActivity extends Activity {
                 "注入电源键事件",
                 "发送自定义广播",
                 "临时修改屏幕超时（免Root）",
-                "设备管理员锁屏（免Root）"
+                "设备管理员锁屏（免Root）",
+                "无障碍锁屏（Android 9+）"
         };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item, methods);
@@ -131,6 +132,18 @@ public class SettingsActivity extends Activity {
         Button admin = button("激活设备管理员（免Root锁屏）", v -> activateDeviceAdmin());
         root.addView(fullWidth(admin));
 
+        Button accessibility = button("开启无障碍锁屏服务（Android 9+）", v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            } catch (Exception e) {
+                Toast.makeText(this, "请通过 ADB 启用：\n"
+                        + "settings put secure enabled_accessibility_services "
+                        + "com.tv.autostandby/com.tv.autostandby.LockAccessibilityService\n"
+                        + "settings put secure accessibility_enabled 1", Toast.LENGTH_LONG).show();
+            }
+        });
+        root.addView(fullWidth(accessibility));
+
         TextView status = new TextView(this);
         status.setTextSize(12f);
         status.setTextColor(0xFF444444);
@@ -140,8 +153,13 @@ public class SettingsActivity extends Activity {
         boolean isAdmin = dpm != null && dpm.isAdminActive(adminName);
         boolean canWriteSettings = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
                 || Settings.System.canWrite(this);
+        String enabledServices = Settings.Secure.getString(getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        boolean accessibilityOn = enabledServices != null
+                && enabledServices.contains(getPackageName());
         status.setText("当前状态：悬浮窗 " + (canOverlay() ? "已授权" : "未授权")
                 + " | 修改系统设置 " + (canWriteSettings ? "已授权" : "未授权")
+                + " | 无障碍服务 " + (accessibilityOn ? "已开启" : "未开启")
                 + " | 设备管理员 " + (isAdmin ? "已激活" : "未激活")
                 + " | 设备所有者 " + (isOwner ? "是" : "否"));
         status.setPadding(0, dp(12), 0, 0);
@@ -155,7 +173,9 @@ public class SettingsActivity extends Activity {
                 + "am broadcast -a com.tv.autostandby.RESET_TIMER\n"
                 + "appops set com.tv.autostandby SYSTEM_ALERT_WINDOW allow\n"
                 + "appops set com.tv.autostandby WRITE_SETTINGS allow\n"
-                + "dpm set-device-owner com.tv.autostandby/.AdminReceiver");
+                + "dpm set-device-owner com.tv.autostandby/.AdminReceiver\n"
+                + "settings put secure enabled_accessibility_services com.tv.autostandby/com.tv.autostandby.LockAccessibilityService\n"
+                + "settings put secure accessibility_enabled 1");
         tips.setPadding(0, dp(16), 0, 0);
         root.addView(tips);
 

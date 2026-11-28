@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">定时待机球</string>
     <string name="notification_channel">定时待机球服务</string>
+    <string name="accessibility_desc">允许定时待机球执行锁屏待机</string>
 </resources>
